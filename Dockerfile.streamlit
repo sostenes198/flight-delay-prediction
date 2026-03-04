@@ -1,0 +1,10 @@
+FROM python:3.13-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY scripts/04_dashboard/ ./scripts/04_dashboard/
+COPY sources/ ./sources/
+COPY data/ ./data/
+RUN pip install --no-cache-dir streamlit plotly pandas numpy \
+    scipy scikit-learn lightgbm pyarrow requests
+CMD ["streamlit", "run", "scripts/04_dashboard/app.py", \
+     "--server.port=8501", "--server.address=0.0.0.0"]
