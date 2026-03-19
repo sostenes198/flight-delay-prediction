@@ -10,6 +10,11 @@ from fastapi import FastAPI, HTTPException
 
 from api.schemas import FlightInput, ClassificationResponse, RegressionResponse
 
+# FlightFeatureEngineer deve ser importado aqui para que o Python registre o
+# módulo 'api.feature_engineer' antes de o joblib tentar desserializar o Pipeline.
+# Sem este import, o unpickle falha com AttributeError mesmo que o arquivo exista.
+from api.feature_engineer import FlightFeatureEngineer  # noqa: F401
+
 # ── Helpers (replicam data_preparation.py) ────────────────────────────────
 
 def extract_time_period(hhmm: int) -> str:

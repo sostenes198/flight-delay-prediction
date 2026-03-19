@@ -1,0 +1,102 @@
+{
+  "classifiers": {
+    "LGBMClassifier": {
+      "roc_auc_cv": 0.6597,
+      "roc_auc_test": 0.6719,
+      "avg_precision": 0.3015,
+      "f1_score": 0.3745,
+      "best_params": {
+        "clf__subsample": 0.8,
+        "clf__reg_lambda": 0.1,
+        "clf__reg_alpha": 0.1,
+        "clf__num_leaves": 127,
+        "clf__n_estimators": 300,
+        "clf__min_child_samples": 100,
+        "clf__max_depth": 7,
+        "clf__learning_rate": 0.08,
+        "clf__colsample_bytree": 0.9
+      }
+    },
+    "RandomForestClassifier": {
+      "roc_auc_cv": 0.6648,
+      "roc_auc_test": 0.6728,
+      "avg_precision": 0.3111,
+      "f1_score": 0.3735,
+      "best_params": {
+        "clf__n_estimators": 150,
+        "clf__min_samples_split": 5,
+        "clf__min_samples_leaf": 2,
+        "clf__max_features": "sqrt",
+        "clf__max_depth": 30
+      }
+    }
+  },
+  "classifier": {
+    "algorithm": "RandomForestClassifier",
+    "roc_auc_cv": 0.6648,
+    "roc_auc_train": 0.7899,
+    "roc_auc_test": 0.6728,
+    "avg_precision": 0.3111,
+    "f1_score": 0.3735,
+    "best_params": {
+      "clf__n_estimators": 150,
+      "clf__min_samples_split": 5,
+      "clf__min_samples_leaf": 2,
+      "clf__max_features": "sqrt",
+      "clf__max_depth": 30
+    }
+  },
+  "regressors": {
+    "LGBMRegressor": {
+      "rmse_cv_log": 0.7163,
+      "rmse_test_minutes": 65.58,
+      "mae_test_minutes": 34.93,
+      "r2_test": -0.039,
+      "r2_log_test": 0.0349,
+      "best_params": {
+        "reg__subsample": 0.8,
+        "reg__reg_lambda": 0.1,
+        "reg__reg_alpha": 0.0,
+        "reg__num_leaves": 63,
+        "reg__n_estimators": 100,
+        "reg__min_child_samples": 50,
+        "reg__max_depth": -1,
+        "reg__learning_rate": 0.05,
+        "reg__colsample_bytree": 0.8
+      }
+    },
+    "RandomForestRegressor": {
+      "rmse_cv_log": 0.7175,
+      "rmse_test_minutes": 65.76,
+      "mae_test_minutes": 35.02,
+      "r2_test": -0.0448,
+      "r2_log_test": 0.0303,
+      "best_params": {
+        "reg__n_estimators": 150,
+        "reg__min_samples_split": 5,
+        "reg__min_samples_leaf": 2,
+        "reg__max_features": "sqrt",
+        "reg__max_depth": 30
+      }
+    }
+  },
+  "regressor": {
+    "algorithm": "LGBMRegressor",
+    "rmse_test_minutes": 65.58,
+    "mae_test_minutes": 34.93,
+    "r2_test": -0.039,
+    "rmse_log_test": 0.7066,
+    "r2_log_test": 0.0349,
+    "best_params": {
+      "reg__subsample": 0.8,
+      "reg__reg_lambda": 0.1,
+      "reg__reg_alpha": 0.0,
+      "reg__num_leaves": 63,
+      "reg__n_estimators": 100,
+      "reg__min_child_samples": 50,
+      "reg__max_depth": -1,
+      "reg__learning_rate": 0.05,
+      "reg__colsample_bytree": 0.8
+    }
+  }
+}
