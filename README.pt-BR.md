@@ -1,5 +1,7 @@
 **Português (Brasil)** | [English](README.md)
 
+<img src="docs/assets/banner.png" alt="Previsão de atraso de voos. No horário ou atrasado, e por quantos minutos." width="100%">
+
 # Previsão de atraso de voos nos EUA
 
 [![CI](https://github.com/sostenes198/flight-delay-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/sostenes198/flight-delay-prediction/actions/workflows/ci.yml)

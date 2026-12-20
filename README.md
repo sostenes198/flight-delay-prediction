@@ -1,5 +1,7 @@
 **English** | [Português (Brasil)](README.pt-BR.md)
 
+<img src="docs/assets/banner.png" alt="Flight delay prediction. Late or on time, and by how many minutes." width="100%">
+
 # US Flight Delay Prediction
 
 [![CI](https://github.com/sostenes198/flight-delay-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/sostenes198/flight-delay-prediction/actions/workflows/ci.yml)
