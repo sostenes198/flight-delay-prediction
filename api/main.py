@@ -2,6 +2,7 @@
 FastAPI — Flight Delay Prediction API
 Executar: uvicorn api.main:app --port 8000
 """
+import math
 import os
 from contextlib import asynccontextmanager
 
@@ -113,5 +114,6 @@ def predict_regression(inp: FlightInput):
         raise HTTPException(status_code=503, detail="Regressor não disponível.")
 
     X = build_dataframe(inp)
-    minutes = float(reg.predict(X)[0])
+    # The production regressor is trained on log1p(delay minutes).
+    minutes = max(0.0, math.expm1(float(reg.predict(X)[0])))
     return RegressionResponse(predicted_delay_minutes=minutes)

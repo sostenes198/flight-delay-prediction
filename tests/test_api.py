@@ -100,10 +100,12 @@ def test_classification_on_time_below_threshold(client):
     assert body["label"] == "No Horário"
 
 
-def test_regression_returns_minutes(client):
+def test_regression_inverts_log1p_prediction(client):
+    import math
+    main.models["regressor"] = StubRegressor(math.log1p(37.5))
     response = client.post("/predict/regression", json=VALID_PAYLOAD)
     assert response.status_code == 200
-    assert response.json() == {"predicted_delay_minutes": 37.5}
+    assert response.json()["predicted_delay_minutes"] == pytest.approx(37.5)
 
 
 def test_models_receive_derived_features(client):
