@@ -11,6 +11,8 @@ pickle registra o caminho completo do módulo ('api.feature_engineer')
 em vez de '__main__'.
 """
 
+from typing import ClassVar
+
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
@@ -50,7 +52,7 @@ class FlightFeatureEngineer(BaseEstimator, TransformerMixin):
       - Mapeia taxas de magnitude via lookup, quando disponíveis
     """
 
-    GROUP_COLS = ['AIRLINE', 'ORIGIN_AIRPORT', 'DESTINATION_AIRPORT']
+    GROUP_COLS: ClassVar[list[str]] = ['AIRLINE', 'ORIGIN_AIRPORT', 'DESTINATION_AIRPORT']
 
     def __init__(
         self,

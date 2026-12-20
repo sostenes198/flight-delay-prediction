@@ -3,17 +3,17 @@ FastAPI — Flight Delay Prediction API
 Executar: uvicorn api.main:app --port 8000
 """
 import os
+from contextlib import asynccontextmanager
+
 import joblib
 import pandas as pd
-from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-
-from api.schemas import FlightInput, ClassificationResponse, RegressionResponse
 
 # FlightFeatureEngineer deve ser importado aqui para que o Python registre o
 # módulo 'api.feature_engineer' antes de o joblib tentar desserializar o Pipeline.
 # Sem este import, o unpickle falha com AttributeError mesmo que o arquivo exista.
 from api.feature_engineer import FlightFeatureEngineer  # noqa: F401
+from api.schemas import ClassificationResponse, FlightInput, RegressionResponse
 
 # ── Helpers (replicam data_preparation.py) ────────────────────────────────
 
