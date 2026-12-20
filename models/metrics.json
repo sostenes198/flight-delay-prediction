@@ -48,55 +48,55 @@
   },
   "regressors": {
     "LGBMRegressor": {
-      "rmse_cv_log": 0.7163,
-      "rmse_test_minutes": 65.58,
-      "mae_test_minutes": 34.93,
-      "r2_test": -0.039,
-      "r2_log_test": 0.0349,
+      "rmse_cv_log": 0.6951,
+      "rmse_test_minutes": 63.92,
+      "mae_test_minutes": 34.09,
+      "r2_test": 0.0129,
+      "r2_log_test": 0.0893,
       "best_params": {
-        "reg__subsample": 0.8,
-        "reg__reg_lambda": 0.1,
-        "reg__reg_alpha": 0.0,
-        "reg__num_leaves": 63,
-        "reg__n_estimators": 100,
-        "reg__min_child_samples": 50,
-        "reg__max_depth": -1,
-        "reg__learning_rate": 0.05,
-        "reg__colsample_bytree": 0.8
+        "reg__subsample": 0.7,
+        "reg__reg_lambda": 5.0,
+        "reg__reg_alpha": 1.0,
+        "reg__num_leaves": 255,
+        "reg__n_estimators": 200,
+        "reg__min_child_samples": 100,
+        "reg__max_depth": 5,
+        "reg__learning_rate": 0.08,
+        "reg__colsample_bytree": 0.7
       }
     },
     "RandomForestRegressor": {
-      "rmse_cv_log": 0.7175,
-      "rmse_test_minutes": 65.76,
-      "mae_test_minutes": 35.02,
-      "r2_test": -0.0448,
-      "r2_log_test": 0.0303,
+      "rmse_cv_log": 0.7046,
+      "rmse_test_minutes": 64.99,
+      "mae_test_minutes": 34.59,
+      "r2_test": -0.0205,
+      "r2_log_test": 0.0638,
       "best_params": {
-        "reg__n_estimators": 150,
+        "reg__n_estimators": 300,
         "reg__min_samples_split": 5,
-        "reg__min_samples_leaf": 2,
+        "reg__min_samples_leaf": 4,
         "reg__max_features": "sqrt",
-        "reg__max_depth": 30
+        "reg__max_depth": null
       }
     }
   },
   "regressor": {
     "algorithm": "LGBMRegressor",
-    "rmse_test_minutes": 65.58,
-    "mae_test_minutes": 34.93,
-    "r2_test": -0.039,
-    "rmse_log_test": 0.7066,
-    "r2_log_test": 0.0349,
+    "rmse_test_minutes": 63.92,
+    "mae_test_minutes": 34.09,
+    "r2_test": 0.0129,
+    "rmse_log_test": 0.6864,
+    "r2_log_test": 0.0893,
     "best_params": {
-      "reg__subsample": 0.8,
-      "reg__reg_lambda": 0.1,
-      "reg__reg_alpha": 0.0,
-      "reg__num_leaves": 63,
-      "reg__n_estimators": 100,
-      "reg__min_child_samples": 50,
-      "reg__max_depth": -1,
-      "reg__learning_rate": 0.05,
-      "reg__colsample_bytree": 0.8
+      "reg__subsample": 0.7,
+      "reg__reg_lambda": 5.0,
+      "reg__reg_alpha": 1.0,
+      "reg__num_leaves": 255,
+      "reg__n_estimators": 200,
+      "reg__min_child_samples": 100,
+      "reg__max_depth": 5,
+      "reg__learning_rate": 0.08,
+      "reg__colsample_bytree": 0.7
     }
   }
 }

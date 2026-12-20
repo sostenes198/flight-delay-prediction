@@ -63,6 +63,9 @@ RANDOM_STATE = 42
 TEST_SIZE    = 0.20
 N_ITER       = 15
 CV_FOLDS     = 3
+# TRAIN_N_JOBS caps the search workers. -1 uses every core and, on this dataset,
+# several multi-GB processes at once.
+N_JOBS = int(os.environ.get("TRAIN_N_JOBS", "-1"))
 
 # ── Definição de features ─────────────────────────────────────────────────────
 FEATURES_INPUT = [
@@ -143,129 +146,168 @@ metrics_report = {}
 # 1. CLASSIFICADORES
 # ═══════════════════════════════════════════════════════════════════════════════
 
-print("\n" + "─" * 65)
-print(f"[1/2] Classificadores (atraso > 15 min) — LightGBM vs RandomForest ({N_ITER} iter × {CV_FOLDS}-fold)")
-print("─" * 65)
+if os.environ.get("RESUME_REGRESSOR") == "1":
+    clf_path = os.path.join(MODELS_DIR, "classifier.joblib")
+    print(f"\nRetomando do classificador salvo. Regressor com TRAIN_N_JOBS={N_JOBS}.")
+    best_clf = joblib.load(clf_path)
+    winner_clf_name = type(best_clf.named_steps["clf"]).__name__
+    y_prob_train = best_clf.predict_proba(X_train)[:, 1]
+    y_prob_test = best_clf.predict_proba(X_test)[:, 1]
+    y_pred_test = best_clf.predict(X_test)
+    auc_train = roc_auc_score(y_train, y_prob_train)
+    auc_test = roc_auc_score(y_test, y_prob_test)
+    ap_test = average_precision_score(y_test, y_prob_test)
+    f1_test = f1_score(y_test, y_pred_test)
+    clf_params = {
+        f"clf__{key}": value
+        for key, value in best_clf.named_steps["clf"].get_params().items()
+    }
+    winner_metrics = {
+        "roc_auc_cv": None,
+        "roc_auc_test": round(auc_test, 4),
+        "avg_precision": round(ap_test, 4),
+        "f1_score": round(f1_test, 4),
+        "best_params": clf_params,
+        "note": "Loaded from the saved classifier; the other candidate was not retrained.",
+    }
+    metrics_report["classifiers"] = {winner_clf_name: winner_metrics}
+    metrics_report["classifier"] = {
+        "algorithm": winner_clf_name,
+        "roc_auc_cv": None,
+        "roc_auc_train": round(auc_train, 4),
+        "roc_auc_test": round(auc_test, 4),
+        "avg_precision": round(ap_test, 4),
+        "f1_score": round(f1_test, 4),
+        "best_params": clf_params,
+    }
+    print(f"  Classificador carregado: {winner_clf_name} | ROC-AUC teste: {auc_test:.4f}")
+    clf_rates = best_clf.named_steps["feat"].get_rates()
+    print(f"  Taxas históricas exportadas: {len(clf_rates['rate_maps'])} categorias, "
+          f"{len(clf_rates['route_rate_map'])} rotas.")
+else:
+    print("\n" + "─" * 65)
+    print(f"[1/2] Classificadores (atraso > 15 min) — LightGBM vs RandomForest ({N_ITER} iter × {CV_FOLDS}-fold)")
+    print("─" * 65)
 
-cv_clf = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+    cv_clf = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
 
-# ── LGBMClassifier ─────────────────────────────────────────────────────────
-pipeline_lgbm_clf = Pipeline([
-    ('feat', FlightFeatureEngineer()),
-    ('pre',  build_preprocessor()),
-    ('clf',  LGBMClassifier(
-        class_weight='balanced',
-        random_state=RANDOM_STATE,
-        n_jobs=-1,
-        verbose=-1,
-    )),
-])
+    # ── LGBMClassifier ─────────────────────────────────────────────────────────
+    pipeline_lgbm_clf = Pipeline([
+        ('feat', FlightFeatureEngineer()),
+        ('pre',  build_preprocessor()),
+        ('clf',  LGBMClassifier(
+            class_weight='balanced',
+            random_state=RANDOM_STATE,
+            n_jobs=N_JOBS,
+            verbose=-1,
+        )),
+    ])
 
-param_lgbm_clf = {
-    'clf__n_estimators':      [100, 200, 300],
-    'clf__learning_rate':     [0.05, 0.08, 0.10],
-    'clf__max_depth':         [5, 7, 9, -1],
-    'clf__num_leaves':        [63, 100, 127],
-    'clf__min_child_samples': [20, 50, 100],
-    'clf__subsample':         [0.8, 0.9, 1.0],
-    'clf__colsample_bytree':  [0.8, 0.9, 1.0],
-    'clf__reg_alpha':         [0.0, 0.1, 0.5],
-    'clf__reg_lambda':        [0.0, 0.1, 0.5],
-}
-
-print("\n  → LGBMClassifier...")
-search_lgbm_clf = RandomizedSearchCV(
-    pipeline_lgbm_clf, param_distributions=param_lgbm_clf,
-    n_iter=N_ITER, cv=cv_clf, scoring='roc_auc',
-    n_jobs=-1, random_state=RANDOM_STATE, verbose=1,
-)
-search_lgbm_clf.fit(X_train, y_train)
-
-# ── RandomForestClassifier ──────────────────────────────────────────────────
-pipeline_rf_clf = Pipeline([
-    ('feat', FlightFeatureEngineer()),
-    ('pre',  build_preprocessor()),
-    ('clf',  RandomForestClassifier(
-        class_weight='balanced_subsample',
-        random_state=RANDOM_STATE,
-        n_jobs=-1,
-    )),
-])
-
-param_rf_clf = {
-    'clf__n_estimators':      [100, 150, 200],
-    'clf__max_depth':         [10, 20, 30],
-    'clf__min_samples_split': [2, 5, 10],
-    'clf__min_samples_leaf':  [1, 2, 4],
-    'clf__max_features':      ['sqrt', 'log2', 0.3],
-}
-
-print("\n  → RandomForestClassifier...")
-search_rf_clf = RandomizedSearchCV(
-    pipeline_rf_clf, param_distributions=param_rf_clf,
-    n_iter=N_ITER, cv=cv_clf, scoring='roc_auc',
-    n_jobs=-1, random_state=RANDOM_STATE, verbose=1,
-)
-search_rf_clf.fit(X_train, y_train)
-
-# ── Seleção do melhor classificador ────────────────────────────────────────
-clf_candidates = {
-    'LGBMClassifier':         search_lgbm_clf,
-    'RandomForestClassifier': search_rf_clf,
-}
-winner_clf_name = max(clf_candidates, key=lambda k: clf_candidates[k].best_score_)
-winner_clf_search = clf_candidates[winner_clf_name]
-best_clf = winner_clf_search.best_estimator_
-
-print(f"\n  Resultados:")
-for name, s in clf_candidates.items():
-    est = s.best_estimator_
-    auc_test = roc_auc_score(y_test, est.predict_proba(X_test)[:, 1])
-    print(f"    {name:30s} → ROC-AUC CV: {s.best_score_:.4f} | Teste: {auc_test:.4f}")
-
-print(f"\n  ✓ Vencedor: {winner_clf_name} (ROC-AUC CV = {winner_clf_search.best_score_:.4f})")
-
-# ── Métricas do vencedor ────────────────────────────────────────────────────
-y_prob_train = best_clf.predict_proba(X_train)[:, 1]
-y_prob_test  = best_clf.predict_proba(X_test)[:, 1]
-y_pred_test  = best_clf.predict(X_test)
-
-auc_train = roc_auc_score(y_train, y_prob_train)
-auc_test  = roc_auc_score(y_test,  y_prob_test)
-ap_test   = average_precision_score(y_test, y_prob_test)
-f1_test   = f1_score(y_test, y_pred_test)
-
-# Comparação completa
-for name, s in clf_candidates.items():
-    est    = s.best_estimator_
-    y_prob = est.predict_proba(X_test)[:, 1]
-    y_pred = est.predict(X_test)
-    metrics_report.setdefault('classifiers', {})[name] = {
-        'roc_auc_cv':    round(s.best_score_, 4),
-        'roc_auc_test':  round(roc_auc_score(y_test, y_prob), 4),
-        'avg_precision': round(average_precision_score(y_test, y_prob), 4),
-        'f1_score':      round(f1_score(y_test, y_pred), 4),
-        'best_params':   s.best_params_,
+    param_lgbm_clf = {
+        'clf__n_estimators':      [100, 200, 300],
+        'clf__learning_rate':     [0.05, 0.08, 0.10],
+        'clf__max_depth':         [5, 7, 9, -1],
+        'clf__num_leaves':        [63, 100, 127],
+        'clf__min_child_samples': [20, 50, 100],
+        'clf__subsample':         [0.8, 0.9, 1.0],
+        'clf__colsample_bytree':  [0.8, 0.9, 1.0],
+        'clf__reg_alpha':         [0.0, 0.1, 0.5],
+        'clf__reg_lambda':        [0.0, 0.1, 0.5],
     }
 
-metrics_report['classifier'] = {
-    'algorithm':      winner_clf_name,
-    'roc_auc_cv':     round(winner_clf_search.best_score_, 4),
-    'roc_auc_train':  round(auc_train, 4),
-    'roc_auc_test':   round(auc_test, 4),
-    'avg_precision':  round(ap_test, 4),
-    'f1_score':       round(f1_test, 4),
-    'best_params':    winner_clf_search.best_params_,
-}
+    print("\n  → LGBMClassifier...")
+    search_lgbm_clf = RandomizedSearchCV(
+        pipeline_lgbm_clf, param_distributions=param_lgbm_clf,
+        n_iter=N_ITER, cv=cv_clf, scoring='roc_auc',
+        n_jobs=N_JOBS, random_state=RANDOM_STATE, verbose=1,
+    )
+    search_lgbm_clf.fit(X_train, y_train)
 
-clf_path = os.path.join(MODELS_DIR, 'classifier.joblib')
-joblib.dump(best_clf, clf_path)
-print(f"  Salvo em: {clf_path}")
+    # ── RandomForestClassifier ──────────────────────────────────────────────────
+    pipeline_rf_clf = Pipeline([
+        ('feat', FlightFeatureEngineer()),
+        ('pre',  build_preprocessor()),
+        ('clf',  RandomForestClassifier(
+            class_weight='balanced_subsample',
+            random_state=RANDOM_STATE,
+            n_jobs=N_JOBS,
+        )),
+    ])
 
-# Exportar taxas do classificador para reutilização no regressor
-clf_rates = best_clf.named_steps['feat'].get_rates()
-print(f"  Taxas históricas exportadas: {len(clf_rates['rate_maps'])} categorias, "
-      f"{len(clf_rates['route_rate_map'])} rotas.")
+    param_rf_clf = {
+        'clf__n_estimators':      [100, 150, 200],
+        'clf__max_depth':         [10, 20, 30],
+        'clf__min_samples_split': [2, 5, 10],
+        'clf__min_samples_leaf':  [1, 2, 4],
+        'clf__max_features':      ['sqrt', 'log2', 0.3],
+    }
+
+    print("\n  → RandomForestClassifier...")
+    search_rf_clf = RandomizedSearchCV(
+        pipeline_rf_clf, param_distributions=param_rf_clf,
+        n_iter=N_ITER, cv=cv_clf, scoring='roc_auc',
+        n_jobs=N_JOBS, random_state=RANDOM_STATE, verbose=1,
+    )
+    search_rf_clf.fit(X_train, y_train)
+
+    # ── Seleção do melhor classificador ────────────────────────────────────────
+    clf_candidates = {
+        'LGBMClassifier':         search_lgbm_clf,
+        'RandomForestClassifier': search_rf_clf,
+    }
+    winner_clf_name = max(clf_candidates, key=lambda k: clf_candidates[k].best_score_)
+    winner_clf_search = clf_candidates[winner_clf_name]
+    best_clf = winner_clf_search.best_estimator_
+
+    print(f"\n  Resultados:")
+    for name, s in clf_candidates.items():
+        est = s.best_estimator_
+        auc_test = roc_auc_score(y_test, est.predict_proba(X_test)[:, 1])
+        print(f"    {name:30s} → ROC-AUC CV: {s.best_score_:.4f} | Teste: {auc_test:.4f}")
+
+    print(f"\n  ✓ Vencedor: {winner_clf_name} (ROC-AUC CV = {winner_clf_search.best_score_:.4f})")
+
+    # ── Métricas do vencedor ────────────────────────────────────────────────────
+    y_prob_train = best_clf.predict_proba(X_train)[:, 1]
+    y_prob_test  = best_clf.predict_proba(X_test)[:, 1]
+    y_pred_test  = best_clf.predict(X_test)
+
+    auc_train = roc_auc_score(y_train, y_prob_train)
+    auc_test  = roc_auc_score(y_test,  y_prob_test)
+    ap_test   = average_precision_score(y_test, y_prob_test)
+    f1_test   = f1_score(y_test, y_pred_test)
+
+    # Comparação completa
+    for name, s in clf_candidates.items():
+        est    = s.best_estimator_
+        y_prob = est.predict_proba(X_test)[:, 1]
+        y_pred = est.predict(X_test)
+        metrics_report.setdefault('classifiers', {})[name] = {
+            'roc_auc_cv':    round(s.best_score_, 4),
+            'roc_auc_test':  round(roc_auc_score(y_test, y_prob), 4),
+            'avg_precision': round(average_precision_score(y_test, y_prob), 4),
+            'f1_score':      round(f1_score(y_test, y_pred), 4),
+            'best_params':   s.best_params_,
+        }
+
+    metrics_report['classifier'] = {
+        'algorithm':      winner_clf_name,
+        'roc_auc_cv':     round(winner_clf_search.best_score_, 4),
+        'roc_auc_train':  round(auc_train, 4),
+        'roc_auc_test':   round(auc_test, 4),
+        'avg_precision':  round(ap_test, 4),
+        'f1_score':       round(f1_test, 4),
+        'best_params':    winner_clf_search.best_params_,
+    }
+
+    clf_path = os.path.join(MODELS_DIR, 'classifier.joblib')
+    joblib.dump(best_clf, clf_path)
+    print(f"  Salvo em: {clf_path}")
+
+    # Exportar taxas do classificador para reutilização no regressor
+    clf_rates = best_clf.named_steps['feat'].get_rates()
+    print(f"  Taxas históricas exportadas: {len(clf_rates['rate_maps'])} categorias, "
+          f"{len(clf_rates['route_rate_map'])} rotas.")
 
 # Aprender magnitude histórica de atraso (E[delay | delay>15]) para o regressor
 df_delayed_all = df[df['ARRIVAL_DELAY'] > 15]
@@ -313,7 +355,7 @@ pipeline_lgbm_reg = Pipeline([
     ('reg',  LGBMRegressor(
         objective='regression',
         random_state=RANDOM_STATE,
-        n_jobs=-1,
+        n_jobs=N_JOBS,
         verbose=-1,
     )),
 ])
@@ -334,7 +376,7 @@ print("\n  → LGBMRegressor (19 features, inclui magnitude histórica)...")
 search_lgbm_reg = RandomizedSearchCV(
     pipeline_lgbm_reg, param_distributions=param_lgbm_reg,
     n_iter=N_ITER, cv=cv_reg, scoring='neg_root_mean_squared_error',
-    n_jobs=-1, random_state=RANDOM_STATE, verbose=1,
+    n_jobs=N_JOBS, random_state=RANDOM_STATE, verbose=1,
 )
 search_lgbm_reg.fit(X_train_reg, y_log_train)
 
@@ -347,7 +389,7 @@ pipeline_rf_reg = Pipeline([
     ('pre',  build_preprocessor(NUMERIC_FEATURES)),
     ('reg',  RandomForestRegressor(
         random_state=RANDOM_STATE,
-        n_jobs=-1,
+        n_jobs=N_JOBS,
     )),
 ])
 
@@ -363,7 +405,7 @@ print("\n  → RandomForestRegressor (19 features, inclui magnitude histórica).
 search_rf_reg = RandomizedSearchCV(
     pipeline_rf_reg, param_distributions=param_rf_reg,
     n_iter=N_ITER, cv=cv_reg, scoring='neg_root_mean_squared_error',
-    n_jobs=-1, random_state=RANDOM_STATE, verbose=1,
+    n_jobs=N_JOBS, random_state=RANDOM_STATE, verbose=1,
 )
 search_rf_reg.fit(X_train_reg, y_log_train)
 
