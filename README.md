@@ -1,6 +1,6 @@
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-<img src="docs/assets/banner.png" alt="Flight delay prediction. Late or on time, and by how many minutes." width="100%">
+<img src="docs/assets/banner.png" alt="Flight delay prediction. FastAPI service. Classifier ROC-AUC 0.67. Regressor R² near zero." width="100%">
 
 # US Flight Delay Prediction
 
