@@ -1,12 +1,10 @@
 [project]
-name = "challenge-3-ml-flight-control"
+name = "flight-delay-prediction"
 version = "0.1.0"
-description = ""
-authors = [
-    {name = "Sóstenes Souza",email = "sostenes198br@hotmail.com"}
-]
+description = "US flight delay prediction: classification, regression and clustering with a FastAPI service and a Streamlit dashboard"
+authors = [{ name = "Sóstenes Souza" }]
 readme = "README.md"
-requires-python = "=3.13.5"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "pandas (>=3.0.1,<4.0.0)",
     "numpy (>=2.4.2,<3.0.0)",
@@ -35,3 +33,17 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
 package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0,<9.0"
+httpx = ">=0.27,<1.0"
+ruff = ">=0.6"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["scripts"]
