@@ -1,6 +1,6 @@
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-<img src="docs/assets/banner.png" alt="Flight delay prediction. FastAPI service. Classifier ROC-AUC 0.67. Regressor R² near zero." width="100%">
+<img src="docs/assets/banner.png" alt="Flight delay prediction. scikit-learn, LightGBM, FastAPI, Streamlit. Will a US flight be late, and by how much. Classifier ROC-AUC 0.67, with an honest read of the metrics." width="100%">
 
 # US Flight Delay Prediction
 

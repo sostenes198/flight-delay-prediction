@@ -1,6 +1,6 @@
 **Português (Brasil)** | [English](README.md)
 
-<img src="docs/assets/banner.pt-BR.png" alt="Previsão de atraso de voos. Serviço FastAPI. Classificador ROC-AUC 0,67. Regressor com R² perto de zero." width="100%">
+<img src="docs/assets/banner.pt-BR.png" alt="Previsão de atraso de voos. scikit-learn, LightGBM, FastAPI, Streamlit. Se um voo nos EUA vai atrasar, e quanto. Classificador com ROC-AUC 0,67 e leitura honesta das métricas." width="100%">
 
 # Previsão de atraso de voos nos EUA
 
